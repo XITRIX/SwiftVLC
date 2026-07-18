@@ -67,7 +67,7 @@ guides.
 ## Requirements
 
 - Swift 6.3+ / Xcode 26.4+
-- iOS 18+ / macOS 15+ / tvOS 18+ / visionOS 2+ / Mac Catalyst 18+
+- iOS 16+ / macOS 15+ / tvOS 18+ / visionOS 2+ / Mac Catalyst 18+
 
 ## Installation
 
@@ -75,15 +75,15 @@ In Xcode, choose **File → Add Package Dependencies** and paste the
 repository URL; Xcode picks up the latest release automatically:
 
 ```
-https://github.com/harflabs/SwiftVLC.git
+https://github.com/XITRIX/SwiftVLC.git
 ```
 
-From a `Package.swift` manifest, add a dependency pinned to the current
-release — the version string is on the
-[releases page](https://github.com/harflabs/SwiftVLC/releases):
+From a `Package.swift` manifest, add a dependency and pin to the
+current release. The version string lives on the
+[releases page](https://github.com/XITRIX/SwiftVLC/releases).
 
 ```swift
-.package(url: "https://github.com/harflabs/SwiftVLC.git", from: "1.0.0")
+.package(url: "https://github.com/XITRIX/SwiftVLC.git", from: "1.0.0")
 ```
 
 SPM downloads the pre-built libVLC xcframework for you. It is a large
@@ -245,7 +245,7 @@ fixtures, and suite structure.
 ## Development setup
 
 ```bash
-git clone https://github.com/harflabs/SwiftVLC.git
+git clone https://github.com/XITRIX/SwiftVLC.git
 cd SwiftVLC
 ./scripts/setup-dev.sh
 swift test
