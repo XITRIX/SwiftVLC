@@ -313,6 +313,15 @@ extension Player {
     needsDrawableRebindForPlayback = false
   }
 
+  #if os(iOS) || os(macOS)
+  /// Rebuilds the active video output after the app moves the same drawable
+  /// to another display. Call this after the drawable attaches to its new
+  /// window and completes layout.
+  public func refreshVideoOutputAfterDisplayMove() {
+    reopenVideoOutput()
+  }
+  #endif
+
   /// Rebuilds the active video output against the current drawable by
   /// re-selecting its track; decoding and audio continue throughout.
   ///
@@ -338,7 +347,7 @@ extension Player {
 
       // Track selection is processed asynchronously by libVLC. Wait for the
       // deselection to settle so selecting the same ID cannot be coalesced
-      // into a no-op that leaves the invalid OpenGL surface alive. Some VLC
+      // into a no-op that leaves the invalid video surface alive. Some VLC
       // inputs keep their vout allocated while no video track is selected, so
       // the selected-track state is the reliable acknowledgement here.
       await VideoOutputRecovery(
