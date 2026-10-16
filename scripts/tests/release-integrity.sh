@@ -2092,6 +2092,7 @@ expected_manifest_tail = [
     "6218171a449eacf4c1c2113e0539d124598f4f3a6e77204821ef0b5821e7ea06  0076-stale-drain-after-flush.patch",
     "1e13a234fd062ecdf6587a91f4c760510e3ddd9ae1b5a7ba6a254bf293ff1911  0077-http-transfer-recovery.patch",
     "d12bbd5e07d376506a7c10b042318c89143d43da0a2c35a44ec36a50556ed9ad  0078-failed-access-is-not-an-end.patch",
+    "5c44e41aba0f9b7afc766775aa3c6eb28130b55b63e0c43e3e6e8deab1005f1e  0079-ios16-sample-buffer-renderer-compat.patch",
 ]
 if manifest_lines[-len(expected_manifest_tail):] != expected_manifest_tail:
     sys.exit(
@@ -2099,7 +2100,7 @@ if manifest_lines[-len(expected_manifest_tail):] != expected_manifest_tail:
         "output identity 0041, adaptive ES recycling 0042, then text-subtitle "
         "callback 0043, deferred-resume correction 0044, playlist policy 0045, "
         "failure recovery 0046, LGPL2 live555 0047/0048, paused-seek clock 0049, seek video output 0050, subtitle demand 0051, H264 recovery 0052, clock origin 0053, resume ordering 0054, "
-        "then playback reliability 0055 through 0071, audio output 0072/0073, Matroska aspect 0074, no zvbi 0075, stale drain 0076, HTTP transfer recovery 0077, failed access 0078: "
+        "then playback reliability 0055 through 0071, audio output 0072/0073, Matroska aspect 0074, no zvbi 0075, stale drain 0076, HTTP transfer recovery 0077, failed access 0078, and iOS 16 renderer compatibility 0079: "
         f"got {manifest_lines[-len(expected_manifest_tail):]}"
     )
 
@@ -3186,7 +3187,7 @@ for marker in (
         sys.exit(f"release does not retain both build records: {marker}")
 
 deployment_constants = {
-    "SWIFTVLC_MIN_IOS": "18.0",
+    "SWIFTVLC_MIN_IOS": "16.0",
     "SWIFTVLC_MIN_TVOS": "18.0",
     "SWIFTVLC_MIN_VISIONOS": "2.0",
     "SWIFTVLC_MIN_MACOS": "15.0",
@@ -4571,7 +4572,7 @@ if [ "${1:-}" = build ]; then
     shift
   done
   [ -n "$package_path" ]
-  grep -Fq '.package(url: "https://github.com/harflabs/SwiftVLC.git", exact: "1.1.0")' \
+  grep -Fq '.package(url: "https://github.com/XITRIX/SwiftVLC.git", exact: "1.1.0")' \
     "$package_path/Package.swift"
   grep -Fq 'import SwiftVLC' "$package_path/Sources/SwiftVLCSmoke/main.swift"
   exit 0
@@ -4677,17 +4678,17 @@ perform_merge() {
 
 if [ "${1:-}" = api ]; then
   case " $* " in
-    *" repos/harflabs/SwiftVLC "*)
+    *" repos/XITRIX/SwiftVLC "*)
       if [ "${SWIFTVLC_RELEASE_TEST_RULESET_DRIFT:-}" = repository-merge ]; then
         allow_merge=false
       else
         allow_merge=true
       fi
-      printf '{"full_name":"harflabs/SwiftVLC","default_branch":"main","archived":false,"disabled":false,"allow_merge_commit":%s}\n' \
+      printf '{"full_name":"XITRIX/SwiftVLC","default_branch":"main","archived":false,"disabled":false,"allow_merge_commit":%s}\n' \
         "$allow_merge"
       exit 0
       ;;
-    *" repos/harflabs/SwiftVLC/pulls/17/merge "*)
+    *" repos/XITRIX/SwiftVLC/pulls/17/merge "*)
       expected=""
       merge_method=""
       method=""
@@ -4706,11 +4707,11 @@ if [ "${1:-}" = api ]; then
       perform_merge "$expected"
       exit $?
       ;;
-    *" repos/harflabs/SwiftVLC/rulesets?includes_parents=true&per_page=100 "*)
-      printf '%s\n' '[{"id":15683730,"name":"Protect main","target":"branch","source_type":"Repository","source":"harflabs/SwiftVLC","enforcement":"active"}]'
+    *" repos/XITRIX/SwiftVLC/rulesets?includes_parents=true&per_page=100 "*)
+      printf '%s\n' '[{"id":15683730,"name":"Protect main","target":"branch","source_type":"Repository","source":"XITRIX/SwiftVLC","enforcement":"active"}]'
       exit 0
       ;;
-    *" repos/harflabs/SwiftVLC/rulesets/15683730 "*)
+    *" repos/XITRIX/SwiftVLC/rulesets/15683730 "*)
       python3 - "${SWIFTVLC_RELEASE_TEST_RULESET_DRIFT:-}" <<'PY'
 import json
 import sys
@@ -4721,7 +4722,7 @@ policy = {
     "name": "Protect main",
     "target": "branch",
     "source_type": "Repository",
-    "source": "harflabs/SwiftVLC",
+    "source": "XITRIX/SwiftVLC",
     "enforcement": "active",
     "bypass_actors": [],
     "conditions": {
@@ -4787,12 +4788,12 @@ print(json.dumps(policy))
 PY
       exit 0
       ;;
-    *" repos/harflabs/SwiftVLC/immutable-releases "*)
+    *" repos/XITRIX/SwiftVLC/immutable-releases "*)
       [ "${SWIFTVLC_RELEASE_TEST_IMMUTABLE_DISABLED:-}" != 1 ] || exit 1
       printf 'true\n'
       exit 0
       ;;
-    *" --method DELETE https://api.github.com/repos/harflabs/SwiftVLC/releases/assets/"*)
+    *" --method DELETE https://api.github.com/repos/XITRIX/SwiftVLC/releases/assets/"*)
       asset_url=${!#}
       asset_name=${asset_url##*/}
       rm -f "$capture/starters/$asset_name"
@@ -4841,11 +4842,11 @@ for path in sorted((capture / "uploaded").iterdir()):
             "name": path.name,
             "digest": f"sha256:{digest}",
             "url": (
-                "https://github.com/harflabs/SwiftVLC/releases/download/"
+                "https://github.com/XITRIX/SwiftVLC/releases/download/"
                 f"{asset_locator}/{path.name}"
             ),
             "apiUrl": (
-                "https://api.github.com/repos/harflabs/SwiftVLC/"
+                "https://api.github.com/repos/XITRIX/SwiftVLC/"
                 f"releases/assets/{path.name}"
             ),
             "state": "uploaded",
@@ -4858,11 +4859,11 @@ for path in sorted((capture / "starters").iterdir()):
             "name": path.name,
             "digest": None,
             "url": (
-                "https://github.com/harflabs/SwiftVLC/releases/download/"
+                "https://github.com/XITRIX/SwiftVLC/releases/download/"
                 f"{asset_locator}/{path.name}"
             ),
             "apiUrl": (
-                "https://api.github.com/repos/harflabs/SwiftVLC/"
+                "https://api.github.com/repos/XITRIX/SwiftVLC/"
                 f"releases/assets/{path.name}"
             ),
             "state": "starter",
@@ -4873,7 +4874,7 @@ print(
     json.dumps(
         {
             "url": (
-                "https://github.com/harflabs/SwiftVLC/releases/"
+                "https://github.com/XITRIX/SwiftVLC/releases/"
                 f"tag/{release_locator}"
             ),
             "tagName": tag,
@@ -4982,7 +4983,7 @@ if [ "${1:-}" = pr ] && [ "${2:-}" = create ]; then
   /usr/bin/git --git-dir="$origin" \
     rev-parse refs/heads/release-candidates/v1.1.0 > "$pr_head"
   printf 'open\n' > "$pr_state"
-  printf 'https://github.com/harflabs/SwiftVLC/pull/17\n'
+  printf 'https://github.com/XITRIX/SwiftVLC/pull/17\n'
   exit 0
 fi
 
@@ -5064,7 +5065,7 @@ print(
                 "baseRefOid": base_path.read_text().strip(),
                 "mergedAt": "2026-09-02T00:00:00Z" if state == "merged" else None,
                 "mergeCommit": {"oid": merge} if merge else None,
-                "url": "https://github.com/harflabs/SwiftVLC/pull/17",
+                "url": "https://github.com/XITRIX/SwiftVLC/pull/17",
             }
         ]
     )

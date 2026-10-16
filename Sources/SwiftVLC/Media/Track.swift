@@ -1,4 +1,5 @@
 import CLibVLC
+import Foundation
 
 /// A media track (audio, video, or subtitle).
 ///
@@ -109,7 +110,7 @@ public struct Track: Sendable, Identifiable, Hashable {
       !payload.isEmpty,
       payload.allSatisfy({ $0 >= 0x20 && $0 < 0x7F })
     else { return nil }
-    return String(decoding: payload, as: UTF8.self)
+    return String(bytes: payload, encoding: .ascii)
   }
 
   public static func == (lhs: Track, rhs: Track) -> Bool {
