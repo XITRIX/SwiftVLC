@@ -4,6 +4,9 @@ import Synchronization
 import Testing
 
 #if SWIFTVLC_NATIVE_VIDEOTOOLBOX_TESTS
+import CoreMedia
+import VideoToolbox
+
 private let hasVideoToolboxTestSupport = true
 @_silgen_name("swiftvlc_test_enable_videotoolbox")
 private func enableVideoToolboxTestDevice(_ player: OpaquePointer)
@@ -15,23 +18,27 @@ extension Integration {
   @Suite(.serialized, .timeLimit(.minutes(2)), .enabled(if: hasVideoToolboxTestSupport, "Requires the candidate VideoToolbox test support"))
   @MainActor struct VideoToolboxSeekPlaybackTests {
     @Test(arguments: [false, true], [false, true])
-    func `paused seeks preserve recovery pixels and resume timing`(audio: Bool, hardware: Bool) async throws {
+    func `paused seeks preserve recovery pixels and resume timing`(audio: Bool, videoToolbox: Bool) async throws {
       #if SWIFTVLC_NATIVE_VIDEOTOOLBOX_TESTS
+      // Keep requiring hardware on hosts that advertise H.264 acceleration.
+      // Hosted VMs without it must still exercise the VideoToolbox decoder.
+      let requiresHardware = videoToolbox && VTIsHardwareDecodeSupported(kCMVideoCodecType_H264)
       let instance = try VLCInstance(arguments: VLCInstance.defaultArguments + [
-        "--aout=dummy", hardware ? "--codec=videotoolbox,avcodec" : "--codec=avcodec", "--verbose=2",
+        "--aout=dummy", videoToolbox ? "--codec=videotoolbox,avcodec" : "--codec=avcodec", "--verbose=2",
+        requiresHardware ? "--videotoolbox-hw-decoder-only" : "--no-videotoolbox-hw-decoder-only",
         audio ? "--audio" : "--no-audio"
       ])
-      let hardwareSelected = Mutex(false)
-      let softwareVideoSelected = Mutex(false)
+      let videoToolboxSelected = Mutex(false)
+      let avcodecSelected = Mutex(false)
       // Decoder selection is evidence: install before playback and keep the
       // short test's log lossless so a fast software startup cannot lose it.
       let logs = try #require(instance.logBroadcaster.subscribeAndWaitForInstallation(minimumLevel: .debug))
       let logTask = Task {
         for await entry in logs {
           if entry.message.contains("using video decoder module \"videotoolbox\"") {
-            hardwareSelected.withLock { $0 = true }
+            videoToolboxSelected.withLock { $0 = true }
           } else if entry.message.contains("using video decoder module \"avcodec\"") {
-            softwareVideoSelected.withLock { $0 = true }
+            avcodecSelected.withLock { $0 = true }
           }
         }
       }
@@ -42,14 +49,15 @@ extension Integration {
         let url = try #require(Bundle.module.url(forResource: "open-gop", withExtension: "mp4", subdirectory: "Fixtures/seek-oracle"))
         try player.load(Media(url: url))
         try installSeekVideoSink(sink, on: player)
-        if hardware {
+        if videoToolbox {
           enableVideoToolboxTestDevice(player.pointer)
         }
         try player.play()
-        try #require(await poll(every: .milliseconds(50), timeout: .seconds(10)) {
+        let started = try await poll(every: .milliseconds(50), timeout: .seconds(10)) {
           player.isSeekable && sink.count > 20
-            && (hardware ? hardwareSelected.withLock { $0 } : softwareVideoSelected.withLock { $0 })
-        })
+            && (videoToolbox ? videoToolboxSelected.withLock { $0 } : avcodecSelected.withLock { $0 })
+        }
+        try #require(started, "Expected the selected decoder to produce seekable video (VideoToolbox: \(videoToolbox), requires hardware: \(requiresHardware))")
         for cycle in 0..<2 {
           player.pause()
           try #require(await poll(every: .milliseconds(50), timeout: .seconds(3)) { player.state == .paused })
@@ -73,7 +81,7 @@ extension Integration {
           player.resume()
           try await Task.sleep(for: .seconds(2))
           let outputTime = try Double(#require(sink.latest?.frame)) / 30
-          #expect(softwareVideoSelected.withLock { $0 } == !hardware)
+          #expect(avcodecSelected.withLock { $0 } == !videoToolbox)
           #expect(outputTime >= 7 && outputTime <= 9)
           #expect(abs(Double(player.currentTime.milliseconds) / 1000 - outputTime) < 0.6)
         }
