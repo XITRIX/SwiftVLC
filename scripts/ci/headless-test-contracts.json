@@ -217,7 +217,7 @@
     },
     {
       "classname": "SwiftVLCTests.Integration.VideoToolboxSeekPlaybackTests",
-      "name": "`paused seeks preserve recovery pixels and resume timing`(audio:hardware:)",
+      "name": "`paused seeks preserve recovery pixels and resume timing`(audio:videoToolbox:)",
       "skip_reason": "Requires the candidate VideoToolbox test support",
       "reason": "Requires native patches 0052–0054 and candidate-header test helper; mandatory in rebuilt-engine CI."
     },
