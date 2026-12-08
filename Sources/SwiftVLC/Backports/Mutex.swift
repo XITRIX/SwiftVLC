@@ -29,7 +29,7 @@
 //  SOFTWARE.
 //
 
-#if os(iOS)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 
 import struct os.os_unfair_lock
 import func os.os_unfair_lock_lock
