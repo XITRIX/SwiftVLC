@@ -1,7 +1,7 @@
 @testable import SwiftVLC
 import CLibVLC
 import Foundation
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -39,14 +39,14 @@ private final class CurrentTimeRearmProbe {
   }
 
   func arm() {
-    withObservationTracking {
+    withPerceptionTracking {
       _ = player.currentTime
     } onChange: { [weak self] in
       MainActor.assumeIsolated {
         guard let self else { return }
         self.callbackCount += 1
         if self.callbackCount == 1 {
-          // `@Observable` setters normally open a second mutation scope.
+          // `@Perceptible` setters normally open a second mutation scope.
           // Rearming here makes that hidden boundary deterministic.
           self.arm()
         } else if self.callbackCount == 2 {
@@ -69,7 +69,7 @@ private final class PositionRearmProbe {
   }
 
   func arm() {
-    withObservationTracking {
+    withPerceptionTracking {
       _ = player.position
     } onChange: { [weak self] in
       MainActor.assumeIsolated {
@@ -281,7 +281,7 @@ extension Integration {
         nativeDispatches.append($0)
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTime
       } onChange: {
         MainActor.assumeIsolated {
@@ -319,7 +319,7 @@ extension Integration {
         return 0
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentMedia
       } onChange: {
         MainActor.assumeIsolated {
@@ -355,7 +355,7 @@ extension Integration {
         return 0
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentMedia
       } onChange: {
         MainActor.assumeIsolated {
@@ -396,7 +396,7 @@ extension Integration {
         return 0
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentMedia
       } onChange: {
         MainActor.assumeIsolated {
@@ -447,7 +447,7 @@ extension Integration {
     func `Unscoped event raw storage still emits one observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       var callbackCount = 0
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTime
       } onChange: {
         MainActor.assumeIsolated {
@@ -497,7 +497,7 @@ extension Integration {
         nativeSeekPositions.append(position)
         return 0
       }
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTime
       } onChange: {
         MainActor.assumeIsolated {
@@ -542,7 +542,7 @@ extension Integration {
 
       var observerRan = false
       var newerInitialOutcome: SeekOutcome?
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTime
       } onChange: {
         MainActor.assumeIsolated {
@@ -580,7 +580,7 @@ extension Integration {
       let timelineRevision = player.acceptedTimelineRevision
       let lifecycleControlEpoch = player.eventBridge.currentLifecycleControlEpoch
       var observerRan = false
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.state
       } onChange: {
         MainActor.assumeIsolated {
@@ -612,7 +612,7 @@ extension Integration {
       let bufferTimelineRevision = bufferPlayer.acceptedTimelineRevision
       let bufferLifecycleEpoch = bufferPlayer.eventBridge.currentLifecycleControlEpoch
       var bufferObserverRan = false
-      withObservationTracking {
+      withPerceptionTracking {
         _ = bufferPlayer.bufferFill
       } onChange: {
         MainActor.assumeIsolated {
@@ -636,7 +636,7 @@ extension Integration {
       let voutTimelineRevision = voutPlayer.acceptedTimelineRevision
       let voutLifecycleEpoch = voutPlayer.eventBridge.currentLifecycleControlEpoch
       var voutObserverRan = false
-      withObservationTracking {
+      withPerceptionTracking {
         _ = voutPlayer.activeVideoOutputs
       } onChange: {
         MainActor.assumeIsolated {
@@ -674,7 +674,7 @@ extension Integration {
         nativePlayCount += 1
         return 0
       }
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.didReachEnd
       } onChange: {
         MainActor.assumeIsolated {
@@ -709,7 +709,7 @@ extension Integration {
       let successor = try Media(url: TestMedia.sparseURL)
       let successorMRL = successor.mrl
       var observerRan = false
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTime
       } onChange: {
         MainActor.assumeIsolated {
@@ -754,7 +754,7 @@ extension Integration {
       let successor = try Media(url: TestMedia.sparseURL)
       let successorMRL = successor.mrl
       var observerRan = false
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTime
       } onChange: {
         MainActor.assumeIsolated {
@@ -798,7 +798,7 @@ extension Integration {
     func `Derived intent observer cannot overwrite a newer nested command`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       var observerRan = false
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isPlaying
       } onChange: {
         MainActor.assumeIsolated {
@@ -828,7 +828,7 @@ extension Integration {
         return 0
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.didReachEnd
       } onChange: {
         MainActor.assumeIsolated {

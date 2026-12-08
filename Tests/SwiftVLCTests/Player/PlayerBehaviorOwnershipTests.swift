@@ -1,7 +1,7 @@
 @testable import SwiftVLC
 import CLibVLC
 import Foundation
-import Observation
+import Perception
 import Testing
 
 extension Integration {
@@ -15,7 +15,7 @@ extension Integration {
       player.activeVideoOutputs = 1
       let newest = try Media(url: TestMedia.twosecURL)
       let action = BehaviorObservationAction { player.load(newest) }
-      withObservationTracking { _ = player.activeVideoOutputs } onChange: {
+      withPerceptionTracking { _ = player.activeVideoOutputs } onChange: {
         MainActor.assumeIsolated { action.run() }
       }
 
@@ -104,7 +104,7 @@ extension Integration {
       let player = Player(instance: TestInstance.makeAudioOnly())
       player._nativeVolumeOverrideForTesting = 20
       let action = BehaviorObservationAction { try! player.setAudioVolume(Volume(0.8)) }
-      withObservationTracking { _ = player.volume } onChange: {
+      withPerceptionTracking { _ = player.volume } onChange: {
         MainActor.assumeIsolated { action.run() }
       }
       player.handleEvent(.volumeChanged(0.2))

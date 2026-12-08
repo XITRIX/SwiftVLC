@@ -4,7 +4,7 @@ import AVFoundation
 import AVKit
 import CLibVLC
 import Dispatch
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -170,7 +170,7 @@ extension Integration {
       #expect(controller.deferredPauseOutcome == nil)
 
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.deferredPauseOutcome
       } onChange: {
         fired.withLock { $0 = true }
@@ -195,7 +195,7 @@ extension Integration {
       )
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.deferredPauseOutcome
       } onChange: {
         MainActor.assumeIsolated {
@@ -239,7 +239,7 @@ extension Integration {
       )
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.deferredPauseOutcome
       } onChange: {
         MainActor.assumeIsolated {
@@ -285,7 +285,7 @@ extension Integration {
       )
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.deferredPauseOutcome
       } onChange: {
         MainActor.assumeIsolated {
@@ -328,7 +328,7 @@ extension Integration {
       )
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.deferredPauseOutcome
       } onChange: {
         MainActor.assumeIsolated {
@@ -849,7 +849,7 @@ extension Integration {
       let controller = PiPController(player: player)
       let fired = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.isActive
       } onChange: {
         fired.withLock { $0 = true }
@@ -868,7 +868,7 @@ extension Integration {
       let fired = Mutex(false)
       let nextValue = !controller.isPossible
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.isPossible
       } onChange: {
         fired.withLock { $0 = true }
@@ -886,7 +886,7 @@ extension Integration {
       let controller = PiPController(player: player)
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.isActive
       } onChange: {
         MainActor.assumeIsolated {
@@ -917,7 +917,7 @@ extension Integration {
       #expect(controller.isPossible)
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.isPossible
       } onChange: {
         MainActor.assumeIsolated {
@@ -944,7 +944,7 @@ extension Integration {
       controller.setDeferredPauseOutcome(.cancelled)
       let observerRan = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = controller.deferredPauseOutcome
       } onChange: {
         MainActor.assumeIsolated {

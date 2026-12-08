@@ -1,6 +1,6 @@
 @testable import SwiftVLC
 import Foundation
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -50,7 +50,7 @@ extension Integration.PlayerDormantSuccessorControlTests {
     chapterPlayer._mediaSpecificNativeDispatchHookForTesting = {
       chapterDispatches.append($0)
     }
-    withObservationTracking {
+    withPerceptionTracking {
       _ = chapterPlayer.currentChapter
     } onChange: {
       MainActor.assumeIsolated {
@@ -68,7 +68,7 @@ extension Integration.PlayerDormantSuccessorControlTests {
     titlePlayer._mediaSpecificNativeDispatchHookForTesting = {
       titleDispatches.append($0)
     }
-    withObservationTracking {
+    withPerceptionTracking {
       _ = titlePlayer.currentTitle
     } onChange: {
       MainActor.assumeIsolated {
@@ -99,7 +99,7 @@ extension Integration.PlayerDormantSuccessorControlTests {
       nativeDispatches.append($0)
     }
 
-    withObservationTracking {
+    withPerceptionTracking {
       _ = player.activeVideoOutputs
     } onChange: {
       MainActor.assumeIsolated {

@@ -1,7 +1,7 @@
 @testable import SwiftVLC
 import CLibVLC
 import Dispatch
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -196,7 +196,7 @@ extension Integration {
         return 0
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.activeVideoOutputs
       } onChange: {
         MainActor.assumeIsolated {
