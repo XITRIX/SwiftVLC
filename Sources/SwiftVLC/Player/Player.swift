@@ -100,6 +100,23 @@ public final class Player {
   /// ``PlayerEvent/endReached-enum.case`` for what counts as a natural end.
   public internal(set) var didReachEnd: Bool = false
 
+  /// Why the most recent playback session failed, or `nil` if it did not.
+  ///
+  /// libVLC opens media asynchronously: ``play()`` returns as soon as the
+  /// request is accepted, so an unreachable host, a missing file, or media no
+  /// decoder can handle fails afterwards rather than by throwing. ``state``
+  /// only passes through ``PlayerState/error`` on its way to
+  /// ``PlayerState/stopped``, usually within the same frame, which leaves a
+  /// view observing `state` unable to tell a failure from a stop. This value
+  /// stays set after the session has stopped.
+  ///
+  /// Set when the session ends in ``PlaybackTerminalCause/failure(_:)``;
+  /// reset by the next ``load(_:)``, ``play(_:)``, or ``play()``. A stop the
+  /// app requested, a media replacement, and a natural end leave it `nil`.
+  /// ``terminalOutcomes`` carries the same result, together with the final
+  /// timeline, for consumers that prefer a stream.
+  public internal(set) var failure: PlaybackFailureKind?
+
   /// Available audio tracks.
   public internal(set) var audioTracks: [Track] = []
 
@@ -181,6 +198,13 @@ public final class Player {
   @PerceptionIgnored var _volume: Float = 1.0
   @PerceptionIgnored var _isMuted: Bool = false
   @PerceptionIgnored var _aspectRatio: AspectRatio = .default
+  /// Requested delays. libVLC forgets them with every input, so these are
+  /// authoritative; see ``applyRequestedDelays(to:)``.
+  @PerceptionIgnored var _audioDelayMicroseconds: Int64 = 0
+  @PerceptionIgnored var _subtitleDelayMicroseconds: Int64 = 0
+  /// `addExternalTrack(select: true)` requests waiting for their track.
+  @PerceptionIgnored
+  var pendingExternalTrackSelections: [TrackType: PendingExternalTrackSelection] = [:]
   enum PauseTransition {
     case pausing
     case resuming
@@ -269,6 +293,10 @@ public final class Player {
 
   func storeDidReachEndWithoutNestedObservation(_ value: Bool) {
     _didReachEnd = value
+  }
+
+  func storeFailureWithoutNestedObservation(_ value: PlaybackFailureKind?) {
+    _failure = value
   }
 
   func removeAllAudioTrackStorageWithoutNestedObservation() {
@@ -362,6 +390,7 @@ public final class Player {
 
   @PerceptionIgnored var _pauseProbeHookForTesting: ((PauseProbeStage) -> Void)?
   @PerceptionIgnored var _nativePlaybackStateOverrideForTesting: PlayerState?
+  @PerceptionIgnored var _videoDisplaySizeOverrideForTesting: CGSize?
   @PerceptionIgnored var _nativeLengthOverrideForTesting: Int64?
   @PerceptionIgnored var _nativeSeekableOverrideForTesting: Bool?
   @PerceptionIgnored var _nativeVolumeOverrideForTesting: Int32?
@@ -392,11 +421,17 @@ public final class Player {
       pauseTransitionPlaybackGeneration = pauseTransition == nil
         ? nil
         : eventBridge.currentPlaybackGeneration
+      pauseTransitionBeganAt = pauseTransition == nil ? nil : ContinuousClock.now
     }
   }
 
   /// Native playback generation the in-flight transition was issued against.
   @PerceptionIgnored var pauseTransitionPlaybackGeneration: UInt64?
+  /// When the in-flight transition was issued. libVLC acknowledges a pause
+  /// with a state event only when it actually applies one, so age is the only
+  /// evidence that an unacknowledged `.pausing` will never be answered. See
+  /// ``retireUnacknowledgedPauseIfPlaybackContinues()``.
+  @PerceptionIgnored var pauseTransitionBeganAt: ContinuousClock.Instant?
   @PerceptionIgnored var deferredPauseCommand: DeferredPauseCommand? {
     didSet {
       deferredPauseCommandPlaybackGeneration = deferredPauseCommand == nil
@@ -526,6 +561,9 @@ public final class Player {
 
   @PerceptionIgnored var retainedDrawablesUntilNativePlayerRelease: [AnyObject] = []
   @PerceptionIgnored var selectedRenderer: RendererItem?
+  /// Armed by playback start and drawable changes; the next playback-time
+  /// update consumes it to detect a video output libVLC abandoned.
+  @PerceptionIgnored var abandonedVideoOutputCheckPending = false
   @PerceptionIgnored var nativePlaybackStartWasObserved = false
   /// Monotonic exact-handle start history. The local bit remains as a DEBUG-
   /// friendly seam, while EventBridge is authoritative for list-driven and

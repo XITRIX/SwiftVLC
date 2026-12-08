@@ -5,7 +5,9 @@ import CoreMedia
 import CoreVideo
 import CustomDump
 import Foundation
+#if os(macOS)
 import Synchronization
+#endif
 import Testing
 
 extension Integration {

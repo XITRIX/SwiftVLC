@@ -31,8 +31,8 @@
 
 #if os(iOS)
 
-import func os.os_unfair_lock_lock
 import struct os.os_unfair_lock
+import func os.os_unfair_lock_lock
 import struct os.os_unfair_lock_t
 import func os.os_unfair_lock_trylock
 import func os.os_unfair_lock_unlock
@@ -47,7 +47,8 @@ struct Mutex<Value: ~Copyable>: ~Copyable {
 
   borrowing func withLock<Result, E: Error>(
     _ body: (inout sending Value) throws(E) -> sending Result
-  ) throws(E) -> sending Result {
+  )
+    throws(E) -> sending Result {
     storage.lock()
     defer { storage.unlock() }
     return try body(&storage.value)
@@ -55,7 +56,8 @@ struct Mutex<Value: ~Copyable>: ~Copyable {
 
   borrowing func withLockIfAvailable<Result, E: Error>(
     _ body: (inout sending Value) throws(E) -> sending Result
-  ) throws(E) -> sending Result? {
+  )
+    throws(E) -> sending Result? {
     guard storage.tryLock() else { return nil }
     defer { storage.unlock() }
     return try body(&storage.value)

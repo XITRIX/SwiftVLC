@@ -3,8 +3,12 @@ import Dispatch
 
 #if canImport(UIKit)
 import UIKit
+
+private typealias DrawableView = UIView
 #elseif canImport(AppKit)
 import AppKit
+
+private typealias DrawableView = NSView
 #endif
 
 #if os(iOS)
@@ -48,7 +52,6 @@ extension Player {
 }
 #endif
 
-#if os(iOS) || os(macOS)
 @MainActor
 struct VideoOutputRecovery {
   let expectedTrackID: String
@@ -134,7 +137,6 @@ func nativeTrackID(adopting track: UnsafeMutablePointer<libvlc_media_track_t>) -
   defer { libvlc_media_track_release(track) }
   return track.pointee.psz_id.map(String.init(cString:))
 }
-#endif
 
 /// Platform-drawable attachment and the lazy native-handle replacement
 /// it requires after stopped drawable-hosted playback.
@@ -218,6 +220,7 @@ extension Player {
       retainedDrawablesUntilNativePlayerRelease.append(previous)
     }
     drawable = newDrawable
+    abandonedVideoOutputCheckPending = newDrawable != nil
     guard nativeHandleRepresentsCurrentMedia else {
       // `load(B)` can publish B while A is still attached and draining. The
       // drawable is successor configuration in that interval; writing A's
@@ -311,21 +314,24 @@ extension Player {
   }
 
   #if os(iOS) || os(macOS)
-  /// Rebuilds the active video output after an application moves its drawable
-  /// to another display. Call this only after the drawable is attached to its
-  /// destination window and has completed layout.
+  /// Rebuilds the active video output after the app moves the same drawable
+  /// to another display. Call this after the drawable attaches to its new
+  /// window and completes layout.
   public func refreshVideoOutputAfterDisplayMove() {
-    reopenVideoOutputAfterDrawableWindowMove()
+    reopenVideoOutput()
   }
+  #endif
 
-  /// Reopens the active video output after its drawable moves between windows.
-  /// The native video surface can remain bound to the display where the output
-  /// was opened even after UIKit/AppKit has reparented the drawable. Decoding
-  /// and audio then continue while the destination window stays black.
-  /// Re-selecting the same video track rebuilds only that output against the
-  /// drawable's current window.
+  /// Rebuilds the active video output against the current drawable by
+  /// re-selecting its track; decoding and audio continue throughout.
+  ///
+  /// Needed when an output can no longer present into its drawable: on macOS
+  /// `VLCOpenGLVideoView` owns an `NSOpenGLContext` whose window surface can
+  /// become invalid when the old PiP window is destroyed, and libVLC abandons
+  /// an output it opened before the drawable could host it (see
+  /// ``recoverAbandonedVideoOutputIfNeeded(using:)``).
   @discardableResult
-  func reopenVideoOutputAfterDrawableWindowMove(
+  func reopenVideoOutput(
     using native: VideoOutputRecoveryNativeOperations = .live
   ) -> Task<Void, Never>? {
     guard
@@ -361,7 +367,31 @@ extension Player {
       ).run()
     }
   }
-  #endif
+
+  /// Reopens a video output libVLC abandoned because playback started before
+  /// the drawable could host it.
+  ///
+  /// libVLC then unloads every video decoder and keeps playing audio without
+  /// reporting an error, and attaching or showing the view later never opens a
+  /// new output. Playback start and drawable changes arm one check, consumed
+  /// by the first playback-time update while the drawable is in a window. A
+  /// selected video track normally has its output by then; one whose stream
+  /// has not delivered video yet is merely re-selected, which is harmless.
+  @discardableResult
+  func recoverAbandonedVideoOutputIfNeeded(
+    using native: VideoOutputRecoveryNativeOperations = .live
+  ) -> Task<Void, Never>? {
+    guard
+      abandonedVideoOutputCheckPending,
+      state == .playing,
+      (drawable as? DrawableView)?.window != nil
+    else { return nil }
+    abandonedVideoOutputCheckPending = false
+    // `libvlc_media_player_has_vout` still counts the abandoned output; only
+    // the started-output events behind `activeVideoOutputs` exclude it.
+    guard selectedRenderer == nil, activeVideoOutputs == 0 else { return nil }
+    return reopenVideoOutput(using: native)
+  }
 
   /// Swaps in a fresh native handle, carrying the current per-player state
   /// across.
@@ -479,11 +509,16 @@ extension Player {
     libvlc_video_set_spu_text_scale(newPointer, subtitleScale)
     libvlc_media_player_set_equalizer(newPointer, _equalizer?.pointer)
     let preparedNativeSurface = makeNativeVideoSurface(for: target, lifetime: newLifetime)
-    let nativeTarget: AnyObject? = preparedNativeSurface ?? target
-    libvlc_media_player_set_nsobject(
-      newPointer,
-      nativeTarget.map { Unmanaged.passUnretained($0).toOpaque() }
-    )
+    // Only a real drawable is installed. libVLC's setter also forces the
+    // player's `vout`, `window` and `dec-dev` choices back to automatic, so
+    // calling it to "clear" a handle that never had a drawable would discard
+    // the instance's own `--vout` for every session after the first.
+    if let nativeTarget = preparedNativeSurface ?? target {
+      libvlc_media_player_set_nsobject(
+        newPointer,
+        Unmanaged.passUnretained(nativeTarget).toOpaque()
+      )
+    }
 
     carryOverPerPlayerState(from: oldPointer, to: newPointer)
 

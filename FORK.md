@@ -49,3 +49,16 @@ support. Before distributing for iOS 16, build a new fork XCFramework with
 publish it through the fork release process. The existing local `Vendor/`
 artifact was preserved; do not use its old engine for validating current
 native features.
+
+## Upstream 1.1.0
+
+The fork integrates upstream tag `v1.1.0` at `8eb05c615ae35497d72c2285d963ebb8f8e7f3c3`.
+The iOS 16 observation and mutex backports, native sample-buffer fallback,
+AirPlay surface callback, and active PiP controller binding remain in the fork.
+The public `refreshVideoOutputAfterDisplayMove()` now calls upstream's recovery
+routine. iTorrent uses it when the same drawable moves to another display.
+The native compatibility patch runs as patch 0079, after upstream's renderer
+stall recovery and sample-buffer changes.
+
+The manifest retains upstream's 1.1.0 engine for the source upgrade. An iOS 16
+release needs the fork-built XCFramework and its verified checksum.
