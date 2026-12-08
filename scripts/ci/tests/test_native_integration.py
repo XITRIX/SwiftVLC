@@ -162,3 +162,26 @@ jobs:
             manifest.write_text(original + original)
             self.assertNotEqual(bind(), 0)
             self.assertEqual(manifest.read_text(), original + original)
+
+    def test_native_support_object_is_linked_only_to_the_test_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "Package.swift"
+            original = (SCRIPTS.parents[1] / "Package.swift").read_text()
+            manifest.write_text(original)
+            artifact = root / "Vendor/libvlc.xcframework/Info.plist"
+            artifact.parent.mkdir(parents=True)
+            artifact.write_text("fixture")
+            support = root / "seek test support.o"
+            command = [sys.executable, str(SCRIPTS / "use-local-native.py"),
+                       "--test-support-object", str(support)]
+            result = subprocess.run(command, cwd=root, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(manifest.read_text(), original)
+
+            support.touch()
+            subprocess.run(command, cwd=root, capture_output=True, check=True)
+            package_targets, test_target = manifest.read_text().split(".testTarget(", 1)
+            self.assertNotIn(str(support), package_targets)
+            self.assertTrue(test_target.lstrip().startswith('name: "SwiftVLCTests"'))
+            self.assertIn(f'linkerSettings: [.unsafeFlags(["{support.resolve()}"])]', test_target)
