@@ -1,10 +1,10 @@
 @testable import SwiftVLC
-import Observation
+import Perception
 import Synchronization
 import Testing
 
-/// Verifies the library drives SwiftUI through the Observation framework
-/// correctly for both stored and computed `@Observable` properties.
+/// Verifies the library drives SwiftUI through Perception
+/// correctly for both stored and computed `@Perceptible` properties.
 ///
 /// Computed properties like `volume`, `isMuted`, `currentChapter`, and
 /// `currentTitle` read fresh values from libVLC in their getters. Their
@@ -27,7 +27,7 @@ extension Integration {
     func `volume mutation invalidates volume observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.volume
       } onChange: {
         fired.withLock { $0 = true }
@@ -40,7 +40,7 @@ extension Integration {
     func `isMuted setter invalidates isMuted observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isMuted
       } onChange: {
         fired.withLock { $0 = true }
@@ -53,7 +53,7 @@ extension Integration {
     func `rate mutation invalidates rate observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.rate
       } onChange: {
         fired.withLock { $0 = true }
@@ -66,7 +66,7 @@ extension Integration {
     func `audioDelay mutation invalidates observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.audioDelay
       } onChange: {
         fired.withLock { $0 = true }
@@ -79,7 +79,7 @@ extension Integration {
     func `subtitleTextScale mutation invalidates observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.subtitleTextScale
       } onChange: {
         fired.withLock { $0 = true }
@@ -92,7 +92,7 @@ extension Integration {
     func `role setter invalidates observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.role
       } onChange: {
         fired.withLock { $0 = true }
@@ -107,13 +107,13 @@ extension Integration {
       let isPlayingFired = Mutex(false)
       let isActiveFired = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isPlaying
       } onChange: {
         isPlayingFired.withLock { $0 = true }
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isActive
       } onChange: {
         isActiveFired.withLock { $0 = true }
@@ -129,7 +129,7 @@ extension Integration {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isPlaying
       } onChange: {
         fired.withLock { $0 = true }
@@ -147,13 +147,13 @@ extension Integration {
       let audioFired = Mutex(false)
       let subtitleFired = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.selectedAudioTrack
       } onChange: {
         audioFired.withLock { $0 = true }
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.selectedSubtitleTrack
       } onChange: {
         subtitleFired.withLock { $0 = true }
@@ -168,7 +168,7 @@ extension Integration {
     func `audioDeviceChanged invalidates currentAudioDevice observation`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentAudioDevice
       } onChange: {
         fired.withLock { $0 = true }
@@ -185,19 +185,19 @@ extension Integration {
       let selectedFired = Mutex(false)
       let scrambledFired = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.programs
       } onChange: {
         programsFired.withLock { $0 = true }
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.selectedProgram
       } onChange: {
         selectedFired.withLock { $0 = true }
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isProgramScrambled
       } onChange: {
         scrambledFired.withLock { $0 = true }
@@ -221,7 +221,7 @@ extension Integration {
       let player = Player(instance: TestInstance.makeAudioOnly())
       defer { player.stop() }
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.state
       } onChange: {
         fired.withLock { $0 = true }
@@ -245,7 +245,7 @@ extension Integration {
     func `Volume change does not invalidate isMuted`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let muteFired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isMuted
       } onChange: {
         muteFired.withLock { $0 = true }
@@ -259,7 +259,7 @@ extension Integration {
     func `Mute change does not invalidate volume`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let volumeFired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.volume
       } onChange: {
         volumeFired.withLock { $0 = true }
@@ -274,7 +274,7 @@ extension Integration {
     func `currentChapter observer does not fire spuriously on idle`() {
       let player = Player(instance: TestInstance.makeAudioOnly())
       let chapterFired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentChapter
       } onChange: {
         chapterFired.withLock { $0 = true }
@@ -288,13 +288,13 @@ extension Integration {
       let chapterFired = Mutex(false)
       let titleFired = Mutex(false)
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentChapter
       } onChange: {
         chapterFired.withLock { $0 = true }
       }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTitle
       } onChange: {
         titleFired.withLock { $0 = true }

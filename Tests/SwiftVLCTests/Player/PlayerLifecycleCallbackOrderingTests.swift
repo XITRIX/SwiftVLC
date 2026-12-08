@@ -2,7 +2,7 @@
 import CLibVLC
 import CustomDump
 import Dispatch
-import Observation
+import Perception
 import Testing
 
 private enum FrozenNonterminalCallback: CaseIterable, Sendable {
@@ -416,7 +416,7 @@ extension Integration {
       }
       player._nativePlayOverrideForTesting = { -1 }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isPlaybackRequestedActive
       } onChange: {
         MainActor.assumeIsolated {
@@ -462,7 +462,7 @@ extension Integration {
       }
       player._nativePlayOverrideForTesting = { 0 }
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isPlaybackRequestedActive
       } onChange: {
         MainActor.assumeIsolated {
@@ -505,7 +505,7 @@ extension Integration {
       )
       var observerRan = false
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isPlaybackRequestedActive
       } onChange: {
         MainActor.assumeIsolated {

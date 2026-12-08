@@ -1,7 +1,7 @@
 @testable import SwiftVLC
 import CLibVLC
 import Foundation
-import Observation
+import Perception
 import Testing
 
 extension Integration {
@@ -94,7 +94,7 @@ extension Integration {
       playlist.play()
       playlist.stop()
       player.activeVideoOutputs = 1
-      withObservationTracking { _ = player.activeVideoOutputs } onChange: {
+      withPerceptionTracking { _ = player.activeVideoOutputs } onChange: {
         MainActor.assumeIsolated { playlist.mediaPlayer = takeover }
       }
       playlist.play()

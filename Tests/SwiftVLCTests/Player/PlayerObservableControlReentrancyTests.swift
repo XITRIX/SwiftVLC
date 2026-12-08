@@ -1,7 +1,7 @@
 @testable import SwiftVLC
 import CustomDump
 import Foundation
-import Observation
+import Perception
 import Testing
 
 @MainActor
@@ -30,7 +30,7 @@ private final class RearmingObservationProbe {
   }
 
   func arm() {
-    withObservationTracking {
+    withPerceptionTracking {
       read()
     } onChange: { [weak self] in
       MainActor.assumeIsolated {
@@ -382,7 +382,7 @@ extension Integration {
       reenter action: @escaping @MainActor () -> Void
     ) -> SingleReentrantControlAction {
       let probe = SingleReentrantControlAction(action: action)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = read()
       } onChange: { [weak probe] in
         MainActor.assumeIsolated {

@@ -1,6 +1,6 @@
 @testable import SwiftVLC
 import CLibVLC
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -71,7 +71,7 @@ extension Integration {
       #expect(player.state == .buffering)
 
       let firedCount = Mutex(0)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.state
       } onChange: {
         firedCount.withLock { $0 += 1 }
@@ -235,7 +235,7 @@ extension Integration {
     func `volumeChanged invalidates the volume observer`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.volume
       } onChange: {
         fired.withLock { $0 = true }
@@ -253,7 +253,7 @@ extension Integration {
     func `Current effective rate resolution invalidates the rate observer`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.rate
       } onChange: {
         fired.withLock { $0 = true }
@@ -276,7 +276,7 @@ extension Integration {
     ) {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.rate
       } onChange: {
         fired.withLock { $0 = true }
@@ -303,7 +303,7 @@ extension Integration {
     func `muted event invalidates the isMuted observer`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isMuted
       } onChange: {
         fired.withLock { $0 = true }
@@ -318,7 +318,7 @@ extension Integration {
     func `unmuted event invalidates the isMuted observer`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.isMuted
       } onChange: {
         fired.withLock { $0 = true }
@@ -333,7 +333,7 @@ extension Integration {
     func `chapterChanged invalidates currentChapter`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentChapter
       } onChange: {
         fired.withLock { $0 = true }
@@ -348,7 +348,7 @@ extension Integration {
     func `titleSelectionChanged invalidates currentTitle`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentTitle
       } onChange: {
         fired.withLock { $0 = true }
@@ -363,7 +363,7 @@ extension Integration {
     func `audioDeviceChanged invalidates currentAudioDevice`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.currentAudioDevice
       } onChange: {
         fired.withLock { $0 = true }
@@ -391,7 +391,7 @@ extension Integration {
     func `program events invalidate program observers`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.programs
       } onChange: {
         fired.withLock { $0 = true }
@@ -406,7 +406,7 @@ extension Integration {
     func `programSelected event invalidates selectedProgram observer`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.selectedProgram
       } onChange: {
         fired.withLock { $0 = true }
