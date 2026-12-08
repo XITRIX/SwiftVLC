@@ -6,7 +6,7 @@ import CoreMedia
 import CoreVideo
 import CustomDump
 import Foundation
-#if os(macOS)
+#if os(macOS) || targetEnvironment(macCatalyst)
 import Synchronization
 #endif
 import Testing
