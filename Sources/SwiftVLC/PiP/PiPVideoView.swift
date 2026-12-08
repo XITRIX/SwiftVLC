@@ -33,7 +33,6 @@ public struct PiPVideoView: UIViewRepresentable {
   /// - Parameters:
   ///   - player: The player whose video output to display.
   ///   - controller: Optional binding to receive the `PiPController` for external control.
-  ///   - onSurfaceReady: Optional callback with the concrete drawable view.
   ///   - startsAutomaticallyFromInline: Whether the system may start PiP
   ///     automatically when the app moves to the background while this
   ///     view's video is playing inline. Defaults to `true`. Apps that
@@ -43,14 +42,31 @@ public struct PiPVideoView: UIViewRepresentable {
   public init(
     _ player: Player,
     controller: Binding<PiPController?>? = nil,
-    onSurfaceReady: ((UIView) -> Void)? = nil,
     startsAutomaticallyFromInline: Bool = true
   ) {
-    self.player = player
-    controllerBinding = controller
-    self.onSurfaceReady = onSurfaceReady
-    self.startsAutomaticallyFromInline = startsAutomaticallyFromInline
-    legacyManagesAudioSessionOverride = nil
+    self.init(
+      player,
+      controller: controller,
+      onSurfaceReady: nil,
+      startsAutomaticallyFromInline: startsAutomaticallyFromInline
+    )
+  }
+
+  /// Creates a PiP-capable video view and provides its drawable to the app.
+  /// The app can reparent that view for external display playback.
+  public init(
+    _ player: Player,
+    controller: Binding<PiPController?>? = nil,
+    onSurfaceReady: ((UIView) -> Void)?,
+    startsAutomaticallyFromInline: Bool = true
+  ) {
+    self.init(
+      player,
+      controller: controller,
+      onSurfaceReady: onSurfaceReady,
+      startsAutomaticallyFromInline: startsAutomaticallyFromInline,
+      legacyManagesAudioSessionOverride: nil
+    )
   }
 
   /// Creates a PiP-capable video view while preserving the pre-1.1 call shape.
@@ -70,15 +86,51 @@ public struct PiPVideoView: UIViewRepresentable {
   public init(
     _ player: Player,
     controller: Binding<PiPController?>? = nil,
-    onSurfaceReady: ((UIView) -> Void)? = nil,
+    startsAutomaticallyFromInline: Bool = true,
+    managesAudioSession: Bool = true
+  ) {
+    self.init(
+      player,
+      controller: controller,
+      onSurfaceReady: nil,
+      startsAutomaticallyFromInline: startsAutomaticallyFromInline,
+      legacyManagesAudioSessionOverride: managesAudioSession
+    )
+  }
+
+  @available(
+    *,
+    deprecated,
+    message: "Controller-only compatibility flag; use VLCInstance(..., appleAudioSessionPolicy: .applicationManaged) for a complete SwiftVLC and libVLC opt-out."
+  )
+  public init(
+    _ player: Player,
+    controller: Binding<PiPController?>? = nil,
+    onSurfaceReady: ((UIView) -> Void)?,
     startsAutomaticallyFromInline: Bool = true,
     managesAudioSession: Bool
+  ) {
+    self.init(
+      player,
+      controller: controller,
+      onSurfaceReady: onSurfaceReady,
+      startsAutomaticallyFromInline: startsAutomaticallyFromInline,
+      legacyManagesAudioSessionOverride: managesAudioSession
+    )
+  }
+
+  private init(
+    _ player: Player,
+    controller: Binding<PiPController?>?,
+    onSurfaceReady: ((UIView) -> Void)?,
+    startsAutomaticallyFromInline: Bool,
+    legacyManagesAudioSessionOverride: Bool?
   ) {
     self.player = player
     controllerBinding = controller
     self.onSurfaceReady = onSurfaceReady
     self.startsAutomaticallyFromInline = startsAutomaticallyFromInline
-    legacyManagesAudioSessionOverride = managesAudioSession
+    self.legacyManagesAudioSessionOverride = legacyManagesAudioSessionOverride
   }
 
   public func makeUIView(context: Context) -> UIView {
