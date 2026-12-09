@@ -1,5 +1,5 @@
 @testable import SwiftVLC
-import Observation
+import Perception
 import Testing
 
 extension Integration {
@@ -17,7 +17,7 @@ extension Integration {
       let events = player.playbackHealthEvents
       var observerRan = false
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.playbackHealth
       } onChange: {
         MainActor.assumeIsolated {
@@ -68,7 +68,7 @@ extension Integration {
       var observerRan = false
       var newerSampleCommitted = false
 
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.playbackHealth
       } onChange: {
         MainActor.assumeIsolated {

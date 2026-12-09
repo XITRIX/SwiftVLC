@@ -562,7 +562,7 @@ class FeatureChecklistTests(unittest.TestCase):
                 "command": (
                     "python3 ./scripts/validate-libvlc-macho-metadata.py "
                     "--xcframework /path/to/libvlc.xcframework "
-                    "--deployment-target ios=18.0 --deployment-target tvos=18.0 "
+                    "--deployment-target ios=16.0 --deployment-target tvos=18.0 "
                     "--deployment-target xros=2.0 --deployment-target macos=15.0 "
                     "--deployment-target catalyst=18.0 "
                     "--json-output /path/to/libvlc-macho-metadata.json"

@@ -327,6 +327,14 @@ final class DirectPiPVideoCallbackSlot {
     return true
   }
 
+  /// Whether a vmem output of this handle is open, or can still open with the
+  /// published callbacks. An output keeps its callback copy after the
+  /// media-player variables are cleared, so a dormant slot still counts while
+  /// one of its outputs is open.
+  var hostsVideoOutput: Bool {
+    installedABI != nil || context.hasOpenVout
+  }
+
   var callbacksInstalledForTesting: Bool {
     installedABI != nil
   }
@@ -379,10 +387,10 @@ final class DirectPiPVideoCallbackRegistration {
     renderer.beginPlaybackGeneration(playbackGeneration)
     guard slot.activate(renderer: renderer) else { return false }
     slot.context.setQualificationTelemetryEnabled(
-      renderer.contentDiagnosticsEnabled.withLock({ $0 })
+      renderer.contentDiagnosticsEnabled.withLock { $0 }
     )
     slot.context.setPresentationCopyRequired(
-      renderer.presentationCopyEnabled.withLock({ $0 })
+      renderer.presentationCopyEnabled.withLock { $0 }
     )
     current = Binding(slot: slot, generation: generation)
     return true
@@ -491,10 +499,10 @@ final class PixelBufferRendererCallbackContext: Sendable {
   ) {
     state = Mutex(State(displayRenderer: renderer))
     presentationCopyRequired = Mutex(
-      renderer.presentationCopyEnabled.withLock({ $0 })
+      renderer.presentationCopyEnabled.withLock { $0 }
     )
     qualificationTelemetryEnabled = Mutex(
-      renderer.contentDiagnosticsEnabled.withLock({ $0 })
+      renderer.contentDiagnosticsEnabled.withLock { $0 }
     )
     nativePlayerAddress = nativePlayer.map(UInt.init(bitPattern:)) ?? 0
     self.playbackGeneration = Mutex(playbackGeneration)
@@ -551,8 +559,12 @@ final class PixelBufferRendererCallbackContext: Sendable {
     )
   }
 
-  var hasOpenVoutForTesting: Bool {
+  var hasOpenVout: Bool {
     state.withLock { $0.openVoutCount > 0 }
+  }
+
+  var hasOpenVoutForTesting: Bool {
+    hasOpenVout
   }
 
   var voutGenerationSequence: PixelBufferVoutGenerationCounter {
@@ -590,7 +602,7 @@ final class PixelBufferRendererCallbackContext: Sendable {
   }
 
   var isQualificationTelemetryEnabled: Bool {
-    qualificationTelemetryEnabled.withLock({ $0 })
+    qualificationTelemetryEnabled.withLock { $0 }
   }
 
   var qualificationMediaTimeSeconds: Double? {
@@ -609,7 +621,7 @@ final class PixelBufferRendererCallbackContext: Sendable {
   }
 
   var isPresentationCopyRequired: Bool {
-    presentationCopyRequired.withLock({ $0 })
+    presentationCopyRequired.withLock { $0 }
   }
 
   /// Atomically hands an already-open vout's future display callbacks to a
@@ -628,10 +640,10 @@ final class PixelBufferRendererCallbackContext: Sendable {
     }
     if accepted {
       setPresentationCopyRequired(
-        renderer?.presentationCopyEnabled.withLock({ $0 }) ?? false
+        renderer?.presentationCopyEnabled.withLock { $0 } ?? false
       )
       setQualificationTelemetryEnabled(
-        renderer?.contentDiagnosticsEnabled.withLock({ $0 }) ?? false
+        renderer?.contentDiagnosticsEnabled.withLock { $0 } ?? false
       )
     }
     return accepted
@@ -668,7 +680,7 @@ final class PixelBufferRendererCallbackContext: Sendable {
       handleOpaque: handleOpaque,
       decodeRenderer: decodeRenderer,
       sourceGeometry: sourceGeometry,
-      playbackGeneration: playbackGeneration.withLock({ $0 }),
+      playbackGeneration: playbackGeneration.withLock { $0 },
       voutGeneration: voutGeneration
     )
   }

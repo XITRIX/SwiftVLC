@@ -1,11 +1,11 @@
 diff --git a/modules/video_output/apple/VLCPictureInPictureController.m b/modules/video_output/apple/VLCPictureInPictureController.m
+index 258592e9f8..0f2bc5dec7 100644
 --- a/modules/video_output/apple/VLCPictureInPictureController.m
 +++ b/modules/video_output/apple/VLCPictureInPictureController.m
-@@ -40,6 +40,19 @@
- #import "VLCDrawable.h"
+@@ -41,6 +41,19 @@
  
  #include "vlc_pip_controller.h"
-+
+ 
 +// The native renderer object was introduced in iOS 17. The display layer
 +// implements the same clock surface on iOS 16.
 +#pragma clang diagnostic push
@@ -18,10 +18,11 @@ diff --git a/modules/video_output/apple/VLCPictureInPictureController.m b/module
 +}
 +#pragma clang diagnostic pop
 +
- 
++
  @class VLCPictureInPicturePresentationContext;
  @class VLCPictureInPictureBinding;
-@@ -821,8 +834,7 @@
+ 
+@@ -821,8 +834,7 @@ - (CMTimeRange)pictureInPictureControllerTimeRangeForPlayback:(AVPictureInPictur
      else if (time >= length)
          time = length - 1;
  
@@ -32,13 +33,13 @@ diff --git a/modules/video_output/apple/VLCPictureInPictureController.m b/module
          current = CMClockGetTime(CMClockGetHostTimeClock());
      CMTime start = CMTimeSubtract(current, CMTimeMake(time, 1000));
 diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video_output/apple/VLCSampleBufferDisplay.m
+index 63e225416c..08c152365c 100644
 --- a/modules/video_output/apple/VLCSampleBufferDisplay.m
 +++ b/modules/video_output/apple/VLCSampleBufferDisplay.m
-@@ -111,6 +111,40 @@
-     kVLCSampleBufferPixelFlip_H = 1 << 0,
+@@ -119,6 +119,40 @@ typedef NS_ENUM(NSUInteger, VLCSampleBufferPixelFlip) {
      kVLCSampleBufferPixelFlip_V = 1 << 1,
  };
-+
+ 
 +// AVSampleBufferDisplayLayer and AVSampleBufferVideoRenderer expose the
 +// same queue and recovery operations. Keep all generation checks, notification
 +// ownership, and flush/enqueue ordering on the selected object on both OS paths.
@@ -72,10 +73,11 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
 +    return AVSampleBufferDisplayLayerFailedToDecodeNotification;
 +}
 +#pragma clang diagnostic pop
- 
++
  #pragma mark - VLCRotatedPixelBufferProvider
  
-@@ -922,7 +956,7 @@
+ @interface VLCRotatedPixelBufferProvider : NSObject
+@@ -933,7 +967,7 @@ @interface VLCSampleBufferDisplay: NSObject
      @property (nonatomic) VLCView *displayClipView;
      @property (nonatomic) VLCSampleBufferDisplayView *displayView;
      @property (nonatomic) AVSampleBufferDisplayLayer *displayLayer;
@@ -84,39 +86,43 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
      @property (nonatomic, strong) id rendererRequirementObserver;
      @property (nonatomic, strong) id rendererDecodeFailureObserver;
      @property (nonatomic, strong) id applicationActiveObserver;
-@@ -946,21 +980,21 @@
+@@ -957,24 +991,24 @@ - (instancetype)init NS_UNAVAILABLE;
      + (instancetype)new NS_UNAVAILABLE;
      - (instancetype)initWithVoutDisplay:(vout_display_t *)vd;
      - (void)installObserversForRendererLocked:
 -        (AVSampleBufferVideoRenderer *)renderer;
 -    - (BOOL)isCurrentRendererLocked:(AVSampleBufferVideoRenderer *)renderer
-+        (id<SwiftVLCSampleBufferRendering> )renderer;
-+    - (BOOL)isCurrentRendererLocked:(id<SwiftVLCSampleBufferRendering> )renderer
++        (id<SwiftVLCSampleBufferRendering>)renderer;
++    - (BOOL)isCurrentRendererLocked:(id<SwiftVLCSampleBufferRendering>)renderer
                           generation:(uint64_t)generation;
      - (VLCSampleBufferRendererGateResult)prepareRendererLocked:
 -        (AVSampleBufferVideoRenderer *)renderer
-+        (id<SwiftVLCSampleBufferRendering> )renderer
++        (id<SwiftVLCSampleBufferRendering>)renderer
          generation:(uint64_t)generation
          context:(const char *)context
          didFlush:(BOOL *)didFlush;
      - (VLCSampleBufferRendererGateResult)enqueueSampleBufferLocked:
          (CMSampleBufferRef)sampleBuffer
 -        renderer:(AVSampleBufferVideoRenderer *)renderer
-+        renderer:(id<SwiftVLCSampleBufferRendering> )renderer
++        renderer:(id<SwiftVLCSampleBufferRendering>)renderer
          generation:(uint64_t)generation
          requireReadiness:(BOOL)requireReadiness
          rememberForRecovery:(BOOL)rememberForRecovery;
 -    - (void)recoverRendererLocked:(AVSampleBufferVideoRenderer *)renderer
-+    - (void)recoverRendererLocked:(id<SwiftVLCSampleBufferRendering> )renderer
++    - (void)recoverRendererLocked:(id<SwiftVLCSampleBufferRendering>)renderer
                         generation:(uint64_t)generation
                            context:(const char *)context;
+-    - (BOOL)acceptsPictureLocked:(AVSampleBufferVideoRenderer *)renderer
++    - (BOOL)acceptsPictureLocked:(id<SwiftVLCSampleBufferRendering>)renderer
+                         hostTime:(CFTimeInterval)hostTime;
      - (void)placeVideo:(vout_display_place_t)newPlace;
-@@ -1037,17 +1071,17 @@
+     - (void)refreshOverlayCompositionEnabled:(bool)enabled
+@@ -1050,17 +1084,17 @@ - (VLCPixelBufferCropContext *)cropContext
      return _cropContext;
  }
  
 -- (BOOL)isCurrentRendererLocked:(AVSampleBufferVideoRenderer *)renderer
-+- (BOOL)isCurrentRendererLocked:(id<SwiftVLCSampleBufferRendering> )renderer
++- (BOOL)isCurrentRendererLocked:(id<SwiftVLCSampleBufferRendering>)renderer
                       generation:(uint64_t)generation
  {
      return !_displayClosed && renderer != nil &&
@@ -128,38 +134,47 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
  
  - (VLCSampleBufferRendererGateResult)prepareRendererLocked:
 -        (AVSampleBufferVideoRenderer *)renderer
-+        (id<SwiftVLCSampleBufferRendering> )renderer
++        (id<SwiftVLCSampleBufferRendering>)renderer
          generation:(uint64_t)generation
          context:(const char *)context
          didFlush:(BOOL *)didFlush
-@@ -1133,7 +1167,7 @@
+@@ -1147,7 +1181,7 @@ - (VLCSampleBufferRendererGateResult)prepareRendererLocked:
  
  - (VLCSampleBufferRendererGateResult)enqueueSampleBufferLocked:
          (CMSampleBufferRef)sampleBuffer
 -        renderer:(AVSampleBufferVideoRenderer *)renderer
-+        renderer:(id<SwiftVLCSampleBufferRendering> )renderer
++        renderer:(id<SwiftVLCSampleBufferRendering>)renderer
          generation:(uint64_t)generation
          requireReadiness:(BOOL)requireReadiness
          rememberForRecovery:(BOOL)rememberForRecovery
-@@ -1217,7 +1251,7 @@
+@@ -1235,7 +1269,7 @@ - (VLCSampleBufferRendererGateResult)enqueueSampleBufferLocked:
      vlc_assert_unreachable();
  }
  
 -- (void)recoverRendererLocked:(AVSampleBufferVideoRenderer *)renderer
-+- (void)recoverRendererLocked:(id<SwiftVLCSampleBufferRendering> )renderer
++- (void)recoverRendererLocked:(id<SwiftVLCSampleBufferRendering>)renderer
                     generation:(uint64_t)generation
                        context:(const char *)context
  {
-@@ -1251,7 +1285,7 @@
+@@ -1275,7 +1309,7 @@ - (void)recoverRendererLocked:(AVSampleBufferVideoRenderer *)renderer
+  * plays on, and rejecting each picture as not ready hides the freeze. Flush a
+  * queue that would present out of order, and one that made no progress for
+  * several frames, so the picture always reaches the screen. */
+-- (BOOL)acceptsPictureLocked:(AVSampleBufferVideoRenderer *)renderer
++- (BOOL)acceptsPictureLocked:(id<SwiftVLCSampleBufferRendering>)renderer
+                     hostTime:(CFTimeInterval)hostTime
+ {
+     const CFTimeInterval now = CACurrentMediaTime();
+@@ -1308,7 +1342,7 @@ - (BOOL)acceptsPictureLocked:(AVSampleBufferVideoRenderer *)renderer
  }
  
  - (void)installObserversForRendererLocked:
 -        (AVSampleBufferVideoRenderer *)renderer
-+        (id<SwiftVLCSampleBufferRendering> )renderer
++        (id<SwiftVLCSampleBufferRendering>)renderer
  {
      NSAssert(_observedRenderer == nil && _rendererRequirementObserver == nil &&
               _rendererDecodeFailureObserver == nil &&
-@@ -1275,13 +1309,13 @@
+@@ -1334,13 +1368,13 @@ - (void)installObserversForRendererLocked:
      NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
      _rendererRequirementObserver = [center
          addObserverForName:
@@ -172,11 +187,11 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
 -            AVSampleBufferVideoRenderer *notifyingRenderer =
 -                (AVSampleBufferVideoRenderer *)notification.object;
 +            id<SwiftVLCSampleBufferRendering> notifyingRenderer =
-+                (id<SwiftVLCSampleBufferRendering> )notification.object;
++                (id<SwiftVLCSampleBufferRendering>)notification.object;
              if (sys == nil || notifyingRenderer == nil)
                  return;
              @synchronized(sys.displayLayerLock) {
-@@ -1301,13 +1335,13 @@
+@@ -1360,13 +1394,13 @@ - (void)installObserversForRendererLocked:
  
      _rendererDecodeFailureObserver = [center
          addObserverForName:
@@ -189,11 +204,11 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
 -            AVSampleBufferVideoRenderer *notifyingRenderer =
 -                (AVSampleBufferVideoRenderer *)notification.object;
 +            id<SwiftVLCSampleBufferRendering> notifyingRenderer =
-+                (id<SwiftVLCSampleBufferRendering> )notification.object;
++                (id<SwiftVLCSampleBufferRendering>)notification.object;
              if (sys == nil || notifyingRenderer == nil)
                  return;
              @synchronized(sys.displayLayerLock) {
-@@ -1333,7 +1367,7 @@
+@@ -1392,7 +1426,7 @@ - (void)installObserversForRendererLocked:
              if (sys == nil)
                  return;
              @synchronized(sys.displayLayerLock) {
@@ -202,7 +217,7 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
                  if (![sys isCurrentRendererLocked:current
                                                generation:generation])
                      return;
-@@ -1468,7 +1502,7 @@
+@@ -1527,7 +1561,7 @@ - (void)prepareDisplay {
                  sys.spuView = spuView;
                  sys.displayLayer = displayLayer;
                  [sys installObserversForRendererLocked:
@@ -211,7 +226,7 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
              }
              if (presentationContext != NULL)
                  preparePresentationContext(
-@@ -1633,8 +1667,8 @@
+@@ -1692,8 +1726,8 @@ - (void)refreshOverlayCompositionEnabled:(bool)enabled
                              refreshGeneration &&
                          sys->latestFrameSequence == frameSequence &&
                          sys.displayLayer != nil) {
@@ -222,7 +237,7 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
                          /* This one bounded transition sample makes paused PiP
                           * entry and inline restoration reflect the new
                           * composition mode without waiting for another frame. */
-@@ -1887,8 +1921,8 @@
+@@ -1946,8 +1980,8 @@ static int RenderPicture(vout_display_t *vd, picture_t *pic, vlc_tick_t date,
              return -EAGAIN;
          else
          {
@@ -233,7 +248,7 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
              VLCSampleBufferRendererGateResult gate =
                  [sys prepareRendererLocked:renderer
                                   generation:sys->rendererGeneration
-@@ -2128,8 +2162,8 @@
+@@ -2189,8 +2223,8 @@ static int RenderPicture(vout_display_t *vd, picture_t *pic, vlc_tick_t date,
          AVSampleBufferDisplayLayer *displayLayer = sys.displayLayer;
          if (displayLayer != nil && !sys.displayClosed)
          {
@@ -244,7 +259,7 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
              VLCSampleBufferRendererGateResult result =
                  [sys enqueueSampleBufferLocked:sampleBuffer
                                       renderer:renderer
-@@ -2495,8 +2529,8 @@
+@@ -2561,8 +2595,8 @@ static void PurgePictureSubmissions(vout_display_t *vd, bool discontinuity)
                                        memory_order_acq_rel);
              ++sys->latestFrameSequence;
              ++sys->overlayAcceptedSubmissionSequence;
@@ -255,7 +270,7 @@ diff --git a/modules/video_output/apple/VLCSampleBufferDisplay.m b/modules/video
              if (renderer != nil)
              {
                  vlc_samplebuffer_renderer_increment(
-@@ -2524,7 +2558,7 @@
+@@ -2591,7 +2625,7 @@ static bool GetRendererRecoverySnapshot(
      VLCSampleBufferDisplay *sys =
          (__bridge VLCSampleBufferDisplay *)vd->sys;
      @synchronized(sys.displayLayerLock) {

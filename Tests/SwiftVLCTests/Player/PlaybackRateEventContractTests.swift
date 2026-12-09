@@ -1,6 +1,6 @@
 @testable import SwiftVLC
 import CLibVLC
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -111,7 +111,7 @@ extension Integration {
       #expect(player.generation == successor)
 
       let rateInvalidated = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.rate
       } onChange: {
         rateInvalidated.withLock { $0 = true }

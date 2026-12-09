@@ -15,6 +15,7 @@
 #   ./scripts/release.sh 0.1.0 --prepare /path/to/new --reuse-native /path/to/old-candidate-or-build
 #   ./scripts/release.sh 0.1.0 --candidate /path/to/candidate
 #   ./scripts/release.sh 0.1.0 --candidate /path/to/candidate --finalize
+#   ./scripts/release.sh 0.1.0 --candidate /path/to/candidate --waive-device-qualification [--finalize]
 #   ./scripts/release.sh 0.1.0 --dry-run          # strip/zip/checksum only, no push
 #
 set -euo pipefail
@@ -58,6 +59,7 @@ EXPECTED_SLICES=(
 VERSION=""
 DRY_RUN=false
 UNQUALIFIED=false
+QUALIFICATION_WAIVED=false
 PREPARE_DIR=""
 CANDIDATE_DIR=""
 CANDIDATE_SOURCE_COMMIT=""
@@ -79,6 +81,9 @@ while [[ $# -gt 0 ]]; do
       shift ;;
     --unqualified)
       UNQUALIFIED=true
+      shift ;;
+    --waive-device-qualification)
+      QUALIFICATION_WAIVED=true
       shift ;;
     --prepare)
       [[ $# -ge 2 ]] || { echo "Error: --prepare requires a directory." >&2; exit 2; }
@@ -129,6 +134,9 @@ FEATURE_MANIFEST="$SCRIPT_DIR/qualification/feature-manifest-v1.json"
 # SwiftPM classifies versions from git tags, not GitHub's pre-release flag.
 # Parse the version before touching an artifact so a caller cannot use
 # `--unqualified` to publish a stable-looking tag without device qualification.
+# The only way to publish a stable tag without that evidence is the owner's
+# explicit `--waive-device-qualification`, which every phase must repeat and
+# which the published release states.
 if ! RELEASE_KIND=$(python3 "$SCRIPT_DIR/release-version-policy.py" \
   "$VERSION" --field kind); then
   exit 2
@@ -137,6 +145,11 @@ if [[ "$RELEASE_KIND" == "prerelease" ]]; then
   # Pre-release routing is version-derived. The flag remains accepted for
   # backwards compatibility, but beta/alpha/RC versions do not require it.
   UNQUALIFIED=true
+  if [[ "$QUALIFICATION_WAIVED" == true ]]; then
+    echo "Error: --waive-device-qualification is only valid for a stable version." >&2
+    echo "  A pre-release is never device-qualified and needs no waiver." >&2
+    exit 2
+  fi
 elif [[ "$UNQUALIFIED" == true ]]; then
   echo "Error: --unqualified is only valid for a SemVer pre-release." >&2
   echo "  Use a version such as 1.1.0-beta.1; stable tags require qualification." >&2
@@ -1291,6 +1304,11 @@ elif [[ "$UNQUALIFIED" == true ]]; then
   echo "  and the device/feature gates in scripts/qualification remain owed."
 elif [[ "$DRY_RUN" == true ]]; then
   echo "Dry run only; no device qualification is claimed."
+elif [[ "$QUALIFICATION_WAIVED" == true ]]; then
+  echo "WARNING: publishing a STABLE release WITHOUT device qualification."
+  echo "  The owner waived the physical-device matrix and feature policy in"
+  echo "  scripts/qualification. The release states this and claims no device"
+  echo "  evidence; repeat --waive-device-qualification in every phase."
 else
   if ! SWIFTVLC_CANDIDATE_SOURCE_COMMIT="$CANDIDATE_SOURCE_COMMIT" \
     SWIFTVLC_CANDIDATE_SOURCE_DIGEST="$CANDIDATE_SOURCE_DIGEST" \
@@ -1351,6 +1369,11 @@ QUALIFICATION_NOTE=""
 if [[ "$UNQUALIFIED" == true ]]; then
   RELEASE_FLAGS+=(--prerelease)
   QUALIFICATION_NOTE=$'\n> **Not release-qualified.** The physical-device matrix and required feature policy in `scripts/qualification` have not both been satisfied for this artifact. Published as a pre-release for that reason.\n'
+elif [[ "$QUALIFICATION_WAIVED" == true ]]; then
+  # The waiver is part of the release body, which every later phase compares
+  # byte for byte: a draft staged with the waiver cannot be finalized as a
+  # qualified release, nor the reverse.
+  QUALIFICATION_NOTE=$'\n> **Published without device qualification.** The physical-device matrix and required feature policy in `scripts/qualification` were not run for this artifact. The repository owner waived that gate for this release, and no device evidence is claimed.\n'
 fi
 CANDIDATE_RELEASE_TITLE="SwiftVLC $TAG candidate"
 CANDIDATE_RELEASE_NOTES=""
@@ -1795,9 +1818,13 @@ PY
   done
 }
 
-load_release_pr() {
-  local metadata="$WORK_DIR/release-pr-list.json"
-  local values
+# GitHub keeps a closed pull request forever and refuses to reopen one whose
+# branch was deleted and recreated. A closed, unmerged pull request for some
+# other head commit is therefore an abandoned staging and is left out. One for
+# the staged commit itself still counts, so closing the live release pull
+# request remains a hard stop rather than a reason to open another.
+list_release_prs() {
+  local output=$1
 
   gh pr list \
     --repo "$REPO" \
@@ -1806,7 +1833,34 @@ load_release_pr() {
     --head "$RELEASE_BRANCH" \
     --limit 100 \
     --json number,state,isDraft,isCrossRepository,headRefName,headRefOid,baseRefName,baseRefOid,mergedAt,mergeCommit,url \
-    > "$metadata"
+    > "$output.all"
+  python3 - "$output.all" "$STAGED_COMMIT" > "$output" <<'PY'
+import json
+import sys
+
+pulls = json.load(open(sys.argv[1]))
+if not isinstance(pulls, list):
+    sys.exit("Error: release pull-request response is not a list")
+json.dump(
+    [
+        pull
+        for pull in pulls
+        if not (
+            isinstance(pull, dict)
+            and pull.get("state") == "CLOSED"
+            and pull.get("headRefOid") != sys.argv[2]
+        )
+    ],
+    sys.stdout,
+)
+PY
+}
+
+load_release_pr() {
+  local metadata="$WORK_DIR/release-pr-list.json"
+  local values
+
+  list_release_prs "$metadata"
   values=$(python3 - \
     "$metadata" "$RELEASE_BRANCH" "$STAGED_COMMIT" "$RELEASE_PARENT" <<'PY'
 import json
@@ -2018,9 +2072,24 @@ echo ""
 REMOTE_MAIN_COMMIT=$(remote_ref_sha refs/heads/main)
 REMOTE_FINAL_TAG_COMMIT=$(remote_ref_sha "refs/tags/$TAG")
 REMOTE_RELEASE_BRANCH_COMMIT=$(remote_ref_sha "refs/heads/$RELEASE_BRANCH")
+# A stable tag is a prefix of its own pre-releases (v1.1.0 of v1.1.0-rc.2), so
+# this pattern also returns their temporary tags. One whose remainder is
+# "<rest of a longer version>-<40-hex commit>" belongs to that version and is
+# neither adopted nor removed here. Anything else that matches, including a
+# malformed name, stays in the list and fails closed below.
 CANDIDATE_ROWS=$(git ls-remote --tags origin \
   "refs/tags/swiftvlc-candidate-${TAG}-*" \
-  | awk '$2 !~ /\^\{\}$/')
+  | awk -v prefix="refs/tags/swiftvlc-candidate-${TAG}-" '
+      $2 ~ /\^\{\}$/ { next }
+      {
+        remainder = substr($2, length(prefix) + 1)
+        parts = split(remainder, piece, "-")
+        if (parts > 1 && length(piece[parts]) == 40 \
+            && piece[parts] ~ /^[0-9a-f]+$/) {
+          next
+        }
+        print
+      }')
 CANDIDATE_ROW_COUNT=$(printf '%s\n' "$CANDIDATE_ROWS" \
   | awk 'NF { count += 1 } END { print count + 0 }')
 if [[ "$CANDIDATE_ROW_COUNT" -gt 1 ]]; then
@@ -2203,8 +2272,10 @@ if [[ "$FINAL_RELEASE_PRESENT" != true ]]; then
     verify_remote_ref "refs/tags/$TAG" "$STAGED_COMMIT"
   fi
 
-  RELEASE_PR_COUNT=$(gh pr list --repo "$REPO" --state all \
-    --base main --head "$RELEASE_BRANCH" --limit 100 --json number --jq length)
+  list_release_prs "$WORK_DIR/release-pr-count.json"
+  RELEASE_PR_COUNT=$(python3 -c \
+    'import json, sys; print(len(json.load(open(sys.argv[1]))))' \
+    "$WORK_DIR/release-pr-count.json")
   if [[ "$RELEASE_PR_COUNT" == "0" ]]; then
     echo "Opening protected-main release pull request..."
     gh pr create \

@@ -2068,14 +2068,39 @@ expected_manifest_tail = [
     "c32b25c893fc15bb105739cb1439a4af253c7394017c20ad81d8b6e3ff77675b  0052-videotoolbox-h264-seek-recovery.patch",
     "87d4c49db84f6fb85423b324d09b1de17387082fce30137f369b6f2c11adf5f8  0053-paused-seek-clock-origin.patch",
     "45edc2bbbf5d1680a416feb132d86b55ef455917d87c6271d0cb9d5c158e8f00  0054-resume-blocked-video-output.patch",
-    "da444b8f3ec8f23ce7ca31e78ae7578aa18aac020c5a00b7db402bf967b84ee1  0055-ios16-sample-buffer-renderer-compat.patch",
+    "205957d15a39c4e3ab20e6ecba72ecadd965adacafd133425480f0a5cf778368  0055-clock-resume-all-contexts.patch",
+    "fe5914668a2b46f91a2878a88022f42921bdc8360c8b09603e1a1c6c2f8a08d5  0056-samplebuffer-renderer-stall-flush.patch",
+    "4cbfebfa7e42939add6b953d69f50a66043abfe53ae152d333b6bae2380da0f4  0057-free-vout-drawable-change.patch",
+    "cd5255f2d226d3547d5052a0e9a4e122b0917e0c32d7c9e1ba79c8c3e98aa5c3  0058-videotoolbox-parameter-set-extradata.patch",
+    "3af00a7700c577e932b1e77bd5cac5f648a70730681a1146624a556ae97b0903  0059-subtitle-srt-tab-arrows.patch",
+    "dd9a82682477fee83f6d731783ef74bc50dd4334b2fd131a9b2142b7c871dcdf  0060-spu-cache-invalidation.patch",
+    "914236918f42a5df180c687af9453f87087b9c68b19d5022eed728ffc761c7b8  0061-mp4-deselect-finished-tracks.patch",
+    "15a9145c5d1862e314f251f94e2e58604e290068ce76e9cc42e414a5de4abf89  0062-aout-delay-correctness.patch",
+    "5f46ff439a86888f2988411d4e7d3656fb491e3f645e96deb70e7e6274efc40d  0063-adaptive-discontinuity-drain-and-timeline.patch",
+    "537310a19cc6bcade9c18f4fd23062149d3797d2433450fe888f7461441ca5a3  0064-coreaudio-timing-report-interval.patch",
+    "ece47d1d5a58a1fbfd31ca62cd4ee4a7b1ae98ec96425aaaef11cbcc49effe0e  0065-natural-end-after-presentation.patch",
+    "ea7001b272b0beb44cdb80256563213ca363eb41883af20aea3ef11abf58f061  0066-paused-time-reporting.patch",
+    "8a8f0f7fe1bc3355d6377c0a087f57030e53c096c34a10a83373f452b3693563  0067-vmem-extended-aspect.patch",
+    "0b9ddb08ca72b57a97f0ab4c72586c3942eb386dcbf5820fa7e5c9786310b077  0068-stale-paused-frame-demand.patch",
+    "fae00091141c13451e358279ebc997f9085533fbbfed6bde515ef25dba8e123a  0069-vout-restart-keeps-output-state.patch",
+    "6305ca8b33b15b8491acc8ea38d55c0453495f2cd8f2280eb7dbeb192df3ea50  0070-adaptive-subtitle-discontinuity-reference.patch",
+    "3389ded8ce79c36f3862b04da2df9ba3896f1ad8228f1fbe1bbb980a23fbb1e4  0071-samplebuffer-display-autorelease-pool.patch",
+    "83b9ee2f194ea8c0cd68afb4e68626fcdf7ff50ab5095f95ec5854c5186ca0fe  0072-auhal-listener-lifetime.patch",
+    "cc9884ebc2a273a423e4bda0b0abe4d4bd99a5cf272f600ff64ed79be8eeba90  0073-audio-channel-extract-bounds.patch",
+    "bbb52bf43c549c9c93816d0967beab2f3b56f232d84982d3beecac6e8e4721d1  0074-mkv-display-aspect-ratio.patch",
+    "77905261626a0b63c6ca0b9eaf8fa02988ba5a543466776a44ba988769fa03b1  0075-build-without-zvbi.patch",
+    "6218171a449eacf4c1c2113e0539d124598f4f3a6e77204821ef0b5821e7ea06  0076-stale-drain-after-flush.patch",
+    "1e13a234fd062ecdf6587a91f4c760510e3ddd9ae1b5a7ba6a254bf293ff1911  0077-http-transfer-recovery.patch",
+    "d12bbd5e07d376506a7c10b042318c89143d43da0a2c35a44ec36a50556ed9ad  0078-failed-access-is-not-an-end.patch",
+    "5c44e41aba0f9b7afc766775aa3c6eb28130b55b63e0c43e3e6e8deab1005f1e  0079-ios16-sample-buffer-renderer-compat.patch",
 ]
 if manifest_lines[-len(expected_manifest_tail):] != expected_manifest_tail:
     sys.exit(
         "patch manifest must end with frozen 0037 through 0040, native PiP "
         "output identity 0041, adaptive ES recycling 0042, then text-subtitle "
         "callback 0043, deferred-resume correction 0044, playlist policy 0045, "
-        "failure recovery 0046, LGPL2 live555 0047/0048, paused-seek clock 0049, seek video output 0050, subtitle demand 0051, H264 recovery 0052, clock origin 0053, resume ordering 0054, and iOS 16 renderer compatibility 0055: "
+        "failure recovery 0046, LGPL2 live555 0047/0048, paused-seek clock 0049, seek video output 0050, subtitle demand 0051, H264 recovery 0052, clock origin 0053, resume ordering 0054, "
+        "then playback reliability 0055 through 0071, audio output 0072/0073, Matroska aspect 0074, no zvbi 0075, stale drain 0076, HTTP transfer recovery 0077, failed access 0078, and iOS 16 renderer compatibility 0079: "
         f"got {manifest_lines[-len(expected_manifest_tail):]}"
     )
 
@@ -2099,6 +2124,7 @@ required_validator_assets = (
     "scripts/patches/validation/pip-playback-snapshot-probe.c",
     "scripts/patches/validation/pip_extension_version.py",
     "scripts/patches/validation/playback-recovery-eos-probe.c",
+    "scripts/patches/validation/playback-reliability-source-check.py",
     "scripts/patches/validation/playlist-mode-handoff-probe.c",
     "scripts/patches/validation/sample-buffer-renderer-snapshot-abi.c",
     "scripts/patches/validation/sample-buffer-renderer-snapshot-abi.cpp",
@@ -4333,6 +4359,23 @@ cp "$SCRIPT_DIR/release-artifact-info.py" \
 cp "$ROOT_DIR/Package.swift" "$release_flow_repo/Package.swift"
 cp "$ROOT_DIR/Showcase/SwiftVLCShowcase.xcodeproj/project.pbxproj" \
   "$release_flow_repo/Showcase/SwiftVLCShowcase.xcodeproj/project.pbxproj"
+# The flow below always stages 1.1.0, and a release commit must rewrite both
+# generated files. On the real 1.1.0 release commit the copied project already
+# requires 1.1.0, which would leave Package.swift as the only change. Start the
+# fixture from another version so it does not depend on this checkout's state.
+python3 - "$release_flow_repo/Showcase/SwiftVLCShowcase.xcodeproj/project.pbxproj" <<'PYFIXTURE'
+import re
+import sys
+from pathlib import Path
+
+project = Path(sys.argv[1])
+text, count = re.subn(
+    r"(?m)^(\s*version = )[^;]*;$", r"\g<1>1.1.0-beta.1;", project.read_text()
+)
+if count != 1:
+    raise SystemExit(f"expected one Showcase package version, found {count}")
+project.write_text(text)
+PYFIXTURE
 printf 'Vendor/\n' > "$release_flow_repo/.gitignore"
 printf '{"fixture":true}\n' > \
   "$release_flow_repo/scripts/qualification/matrix.json"
@@ -4471,6 +4514,10 @@ cat > "$release_flow_repo/scripts/check-qualification.sh" <<'SH'
 #!/bin/sh
 set -eu
 
+if [ -n "${SWIFTVLC_RELEASE_TEST_QUALIFICATION_MISSING:-}" ]; then
+  echo "Error: no device qualification record for $1." >&2
+  exit 1
+fi
 case "$2" in
   */swiftvlc-release.*/release-assets/libvlc.xcframework) ;;
   *)
@@ -4940,11 +4987,38 @@ if [ "${1:-}" = pr ] && [ "${2:-}" = create ]; then
   exit 0
 fi
 
+# Every listing also carries pull request 16: an earlier staging of the same
+# version that was closed unmerged at another head commit. GitHub never forgets
+# one, so the whole flow must work with it present.
 if [ "${1:-}" = pr ] && [ "${2:-}" = list ]; then
   if [ ! -e "$pr_state" ]; then
     case " $* " in
       *" --jq length "*) printf '0\n' ;;
-      *) printf '[]\n' ;;
+      *)
+        python3 - <<'PY'
+import json
+
+print(
+    json.dumps(
+        [
+            {
+                "number": 16,
+                "state": "CLOSED",
+                "isDraft": False,
+                "isCrossRepository": False,
+                "headRefName": "release-candidates/v1.1.0",
+                "headRefOid": "f" * 40,
+                "baseRefName": "main",
+                "baseRefOid": "e" * 40,
+                "mergedAt": None,
+                "mergeCommit": None,
+                "url": "https://github.com/harflabs/SwiftVLC/pull/16",
+            },
+        ]
+    )
+)
+PY
+        ;;
     esac
     exit 0
   fi
@@ -4955,15 +5029,31 @@ if [ "${1:-}" = pr ] && [ "${2:-}" = list ]; then
     *)
       python3 - "$pr_state" "$pr_base" "$pr_head" "$pr_merge" <<'PY'
 import json
+import os
 import sys
 from pathlib import Path
 
 state_path, base_path, head_path, merge_path = map(Path, sys.argv[1:])
 state = state_path.read_text().strip()
+if os.environ.get("SWIFTVLC_RELEASE_TEST_PR_CLOSED") and state == "open":
+    state = "closed"
 merge = merge_path.read_text().strip() if merge_path.exists() else ""
 print(
     json.dumps(
         [
+            {
+                "number": 16,
+                "state": "CLOSED",
+                "isDraft": False,
+                "isCrossRepository": False,
+                "headRefName": "release-candidates/v1.1.0",
+                "headRefOid": "f" * 40,
+                "baseRefName": "main",
+                "baseRefOid": "e" * 40,
+                "mergedAt": None,
+                "mergeCommit": None,
+                "url": "https://github.com/harflabs/SwiftVLC/pull/16",
+            },
             {
                 "number": 17,
                 "state": state.upper(),
@@ -5145,6 +5235,12 @@ git -C "$release_flow_repo" add .
 git -C "$release_flow_repo" commit -qm "release fixture"
 release_flow_source_commit=$(git -C "$release_flow_repo" rev-parse HEAD)
 git clone -q --bare "$release_flow_repo" "$release_flow_origin"
+# A release candidate of the same base version shares the stable tag's prefix.
+# Its temporary tag, when one survives, belongs to that version: the whole
+# stable flow below must neither adopt it as its own candidate nor remove it.
+release_flow_foreign_candidate_tag="swiftvlc-candidate-v1.1.0-rc.2-$release_flow_source_commit"
+git --git-dir="$release_flow_origin" tag \
+  "$release_flow_foreign_candidate_tag" "$release_flow_source_commit"
 git -C "$release_flow_repo" remote add origin "$release_flow_origin"
 git -C "$release_flow_repo" fetch -q origin main
 
@@ -5350,6 +5446,86 @@ fi
   fail "immutable-release preflight mutated GitHub release state"
 [[ -z $(git --git-dir="$release_flow_origin" tag -l 'v1.1.0') ]] || \
   fail "immutable-release preflight exposed the final SemVer tag"
+
+# A stable release without device evidence exists only through the owner's
+# explicit waiver, and the release says so. Exercise it against an isolated
+# origin and GitHub state so the qualified flow below starts untouched.
+waiver_repo="$release_flow_root/waiver-repository"
+waiver_origin="$release_flow_root/waiver-origin.git"
+waiver_capture="$release_flow_root/waiver-captured-upload"
+waiver_gh_state="$release_flow_root/waiver-github-release.state"
+waiver_git_log="$release_flow_root/waiver-git-pushes.log"
+git clone -q "$release_flow_repo" "$waiver_repo"
+git clone -q --bare "$release_flow_origin" "$waiver_origin"
+git -C "$waiver_repo" remote set-url origin "$waiver_origin"
+git -C "$waiver_repo" config user.name "SwiftVLC Release Test"
+git -C "$waiver_repo" config user.email "swiftvlc-release-test@example.invalid"
+waiver_env=(
+  "PATH=$release_flow_fake_bin:$PATH"
+  "TMPDIR=$release_flow_tmp"
+  "SWIFTVLC_RELEASE_TEST_EXPECTED_REVISION=$release_flow_source_commit"
+  "SWIFTVLC_RELEASE_TEST_CAPTURE=$waiver_capture"
+  "SWIFTVLC_RELEASE_TEST_GH_STATE=$waiver_gh_state"
+  "SWIFTVLC_RELEASE_TEST_GIT_LOG=$waiver_git_log"
+  "SWIFTVLC_RELEASE_TEST_ORIGIN=$waiver_origin"
+)
+if (
+  cd "$waiver_repo"
+  env "${waiver_env[@]}" \
+    SWIFTVLC_RELEASE_TEST_QUALIFICATION_MISSING=1 \
+    ./scripts/release.sh 1.1.0 --candidate "$release_flow_candidate" \
+      > "$release_flow_root/waiver-refused.log" 2>&1
+); then
+  fail "stable staging proceeded without a qualification record or a waiver"
+fi
+grep -q 'Qualify the prepared candidate before publishing stable' \
+  "$release_flow_root/waiver-refused.log" || \
+  fail "missing qualification did not produce the stable-gate diagnostic"
+[[ ! -e "$waiver_gh_state" ]] || \
+  fail "refused stable staging mutated GitHub release state"
+[[ ! -s "$waiver_git_log" ]] || \
+  fail "refused stable staging pushed a ref"
+(
+  cd "$waiver_repo"
+  env "${waiver_env[@]}" \
+    SWIFTVLC_RELEASE_TEST_QUALIFICATION_MISSING=1 \
+    ./scripts/release.sh 1.1.0 --candidate "$release_flow_candidate" \
+      --waive-device-qualification \
+      > "$release_flow_root/waiver-staged.log" 2>&1
+) || {
+  tail -40 "$release_flow_root/waiver-staged.log" >&2
+  fail "the owner's waiver did not stage a stable candidate"
+}
+grep -q 'publishing a STABLE release WITHOUT device qualification' \
+  "$release_flow_root/waiver-staged.log" || \
+  fail "waived staging did not warn that no device evidence exists"
+grep -q 'Published without device qualification' \
+  "$waiver_capture/release.notes" || \
+  fail "waived release body does not state the missing device qualification"
+if grep -q 'Not release-qualified' "$waiver_capture/release.notes"; then
+  fail "waived stable release was described as a pre-release"
+fi
+[[ $(tr -d '\n' < "$waiver_gh_state") == draft ]] || \
+  fail "waived staging published instead of retaining a draft"
+grep -q 'No final SemVer tag exists' "$release_flow_root/waiver-staged.log" || \
+  fail "waived staging did not report its safe CI pause"
+[[ -z $(git --git-dir="$waiver_origin" tag -l 'v1.1.0') ]] || \
+  fail "waived staging exposed the final SemVer tag before CI"
+# The waiver is bound into the draft: resuming as an ordinary qualified
+# release, even with a passing record, must not silently drop the statement.
+if (
+  cd "$waiver_repo"
+  env "${waiver_env[@]}" \
+    ./scripts/release.sh 1.1.0 --candidate "$release_flow_candidate" \
+      > "$release_flow_root/waiver-dropped.log" 2>&1
+); then
+  fail "a waived draft was resumed as a qualified release"
+fi
+grep -q 'candidate release notes drifted' \
+  "$release_flow_root/waiver-dropped.log" || \
+  fail "dropping the waiver did not fail on the recorded release statement"
+[[ $(tr -d '\n' < "$waiver_gh_state") == draft ]] || \
+  fail "dropping the waiver changed release visibility"
 
 for release_flow_ruleset_drift in \
   disabled \
@@ -5596,6 +5772,25 @@ for release_flow_pr_state in \
   [[ $(tr -d '\n' < "$release_flow_gh_state") == draft ]] || \
     fail "finalize published after $release_flow_pr_state protected-PR checks"
 done
+
+# Only an abandoned staging is ignored. A closed pull request whose head is
+# the staged commit is the live release pull request, and finalize must stop.
+if (
+  cd "$release_flow_finalize_repo"
+  env "${release_flow_common_env[@]}" \
+    SWIFTVLC_RELEASE_TEST_RUN_STATE=success \
+    SWIFTVLC_RELEASE_TEST_PR_CLOSED=1 \
+    ./scripts/release.sh 1.1.0 \
+      --candidate "$release_flow_candidate" --finalize \
+      > "$release_flow_root/finalize-pr-closed.log" 2>&1
+); then
+  fail "finalize accepted a closed release pull request"
+fi
+grep -q "unsupported state 'CLOSED'" \
+  "$release_flow_root/finalize-pr-closed.log" || \
+  fail "a closed release pull request did not produce its diagnostic"
+[[ $(tr -d '\n' < "$release_flow_gh_state") == draft ]] || \
+  fail "finalize published after the release pull request was closed"
 
 if (
   cd "$release_flow_finalize_repo"
@@ -5891,6 +6086,10 @@ release_flow_pushes_before=$(wc -l < "$release_flow_git_log" | tr -d ' ')
 [[ $(wc -l < "$release_flow_git_log" | tr -d ' ') == \
   "$release_flow_pushes_before" ]] || \
   fail "completed finalize repeated a candidate or cleanup ref write"
+[[ $(git --git-dir="$release_flow_origin" \
+  rev-parse "refs/tags/$release_flow_foreign_candidate_tag") == \
+  "$release_flow_source_commit" ]] || \
+  fail "the stable flow moved or removed a pre-release's candidate tag"
 cd "$ROOT_DIR"
 bash -n \
   scripts/build-libvlc.sh \
@@ -5937,5 +6136,13 @@ fi
 if ./scripts/release.sh 1.1.0 --unqualified >/dev/null 2>&1; then
   fail "stable release bypassed qualification through --unqualified"
 fi
+if ./scripts/release.sh 1.1.0 --waive-device-qualification >/dev/null 2>&1; then
+  fail "a waived stable release was accepted without a prepared candidate"
+fi
+waiver_policy_output=$(./scripts/release.sh 1.1.0-rc.1 \
+  --waive-device-qualification 2>&1) && \
+  fail "a pre-release accepted the stable-only qualification waiver"
+[[ "$waiver_policy_output" == *"only valid for a stable version"* ]] || \
+  fail "pre-release waiver rejection did not explain itself"
 
 echo "Release-integrity tests passed."

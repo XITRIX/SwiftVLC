@@ -165,17 +165,15 @@ extension PiPController {
     let displayLayer = layer
     // Older systems cannot report this diagnostic; never infer readiness
     // from enqueue acceptance or rendering status.
-    let isDisplayLayerReadyForDisplay: Bool
-    if #available(iOS 17.4, *) {
-      isDisplayLayerReadyForDisplay = displayLayer.isReadyForDisplay
+    let isDisplayLayerReadyForDisplay: Bool = if #available(iOS 17.4, *) {
+      displayLayer.isReadyForDisplay
     } else {
-      isDisplayLayerReadyForDisplay = false
+      false
     }
-    let displayLayerError: String?
-    if #available(iOS 17.0, *) {
-      displayLayerError = displayLayer.sampleBufferRenderer.error?.localizedDescription
+    let displayLayerError: String? = if #available(iOS 17.0, *) {
+      displayLayer.sampleBufferRenderer.error?.localizedDescription
     } else {
-      displayLayerError = displayLayer.error?.localizedDescription
+      displayLayer.error?.localizedDescription
     }
     let displayLayerStatus =
       switch PixelBufferDisplayLayerAPI.live.status(displayLayer) {

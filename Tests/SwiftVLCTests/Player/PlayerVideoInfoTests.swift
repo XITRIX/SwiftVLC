@@ -1,7 +1,7 @@
 @testable import SwiftVLC
 import CoreGraphics
 import Foundation
-import Observation
+import Perception
 import Synchronization
 import Testing
 
@@ -27,7 +27,7 @@ extension Integration {
     func `voutChanged invalidates videoSize observation`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.videoSize
       } onChange: {
         fired.withLock { $0 = true }
@@ -40,7 +40,7 @@ extension Integration {
     func `voutChanged invalidates hasVideoOutput observation`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.hasVideoOutput
       } onChange: {
         fired.withLock { $0 = true }
@@ -72,7 +72,7 @@ extension Integration {
         )
       ]
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.videoTracks
       } onChange: {
         fired.withLock { $0 = true }
@@ -88,7 +88,7 @@ extension Integration {
     func `tracksChanged invalidates videoSize observation`() {
       let player = Player(instance: TestInstance.shared)
       let fired = Mutex(false)
-      withObservationTracking {
+      withPerceptionTracking {
         _ = player.videoSize
       } onChange: {
         fired.withLock { $0 = true }
